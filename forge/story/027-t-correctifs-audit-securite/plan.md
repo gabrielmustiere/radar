@@ -4,6 +4,10 @@
 > **Registre** : technique
 > **Story** : `forge/story/027-t-correctifs-audit-securite/`
 > **Amont** : `forge/story/017-t-durcissement-securite/` (audit du 2026-11-03, ses points « hors scope » sont repris ici)
+> ADR : `forge/adr/0001-nonce-csp-par-session.md`
+> ADR : `forge/adr/0002-plafond-creation-liens-a-la-requete.md`
+> ADR : `forge/adr/0003-worker-unique-file-announce-prioritaire.md`
+> ADR : `forge/adr/0004-webhooks-chat-en-clair-en-base.md`
 
 ## Motivation
 
@@ -43,47 +47,47 @@ Huit lots indépendants, chacun commitable et déployable seul, ordonnés par ra
 **Lot A — Dépendances.** `symfony/*` en 8.1.12, `twig/*` en 3.31.1, `symfony/ux-*` en 3.8.1 (contrairement à la story 017, la montée mineure d'UX est cette fois nécessaire : les correctifs n'existent qu'en 3.8.1, la contrainte `^3.5.1` de `composer.json` l'autorise). `npm audit fix` pour `source-map-js` (outillage de build).
 
 **Lot B — Robustesse du worker.**
-- `PreviewImageStore::download()` envoie `Accept-Encoding: identity` (la présence de l'en-tête désactive l'inflate de Symfony, `CurlResponse.php:126`) et rejette toute réponse portant un `Content-Encoding` ; le plafond de 5 Mo compte alors les vrais octets.
-- `SourcePublisher` publie au plus `MAX_ITEMS_PER_FETCH = 20` nouveaux articles par relève, les plus récents ; les autres sont marqués vus (`SourceItem`) sans publication, et la relève le journalise.
-- Un limiteur `link_submission` (sliding window, 30 liens par heure et par membre) protège `LinkManager::add()` et `collect()` (formulaire, extension, iOS) ; dépassé → `LinkRateLimitException`, mappée en 429 côté API et en message de formulaire côté web. `publish()` (sources, plafonnées ci-dessus) et `seed()` (reprise) n'en dépendent pas.
+- `PreviewImageStore::download()` envoie `Accept-Encoding: identity` (la présence de l'en-tête désactive l'inflate de Symfony, `CurlResponse.php:126`) ; le plafond de 5 Mo compte alors les vrais octets. Pas de refus explicite du `Content-Encoding` : Symfony ne décompresse plus, et des octets gzip échouent au contrôle du type d'image.
+- `SourcePublisher` publie au plus `MAX_ITEMS_PER_FETCH = 20` nouveaux articles par relève, les plus récents ; les autres sont marqués vus (`SourceItem`) sans publication. Les articles écartés ne sont pas journalisés (une 6e dépendance du service serait refusée par Mago).
+- Un limiteur `link_submission` (sliding window, 30 liens par heure et par membre) est porté par `LinkSubmissionThrottleListener`, à la requête après le pare-feu, sur `POST /liens/ajouter`, `/api/extension/links` et `/api/extension/shared-links` : dépassé → 429 (page texte côté web), et toute soumission compte, même refusée ensuite. `LinkManager` et les deux processors étant au plafond Mago, pas de `LinkRateLimitException`. Les sources (plafonnées ci-dessus) et la reprise n'en dépendent pas.
 - Un transport `announce` reçoit `SendAnnouncement` et `RunAiPass` ; le worker consomme `scheduler_default announce async` dans cet ordre : une rafale d'aperçus ne retarde plus les annonces. Même conteneur, pas de nouveau service.
 
 **Lot C — Clés d'extension et API.**
 - `UserManager::changePassword()` et `deactivate()` révoquent la clé (`ExtensionKeyManager::revoke`) : une réactivation n'en ressuscite plus.
-- `ExtensionCategorySelection::$categories` et `ExtensionLink::$categories` : `Assert\Count(min: 1, max: 3)` et `Assert\All([new Assert\Type('int')])`, validés par API Platform avant le processor ; la requête `IN` ne voit plus jamais plus de 3 ids.
+- `ExtensionCategorySelection::$categories` : `Assert\Count(min: 1, max: 3)` ; `ExtensionLink::$categories` : `Assert\Count(max: 3)` (un ajout sans catégorie reste possible) ; les deux avec `Assert\All([new Assert\Type('int')])`, validés par API Platform avant le processor (`validate: false` retiré d'`ExtensionLink`) ; la requête `IN` ne voit plus jamais plus de 3 ids.
 - `ExtensionApiThrottleListener` indexe le limiteur sur IP + empreinte SHA-256 du jeton présenté (ou `anonymous` sans en-tête) : une clé révoquée qui insiste ne bloque qu'elle-même, plus les collègues derrière la même IP. Une clé de 256 bits rend le brute-force sans objet.
 
 **Lot D — Mots de passe et connexion.**
 - Page « Mon mot de passe » (`/mon-compte/mot-de-passe`, tout membre) : mot de passe actuel (`UserPassword` de Symfony Validator) + nouveau, confirmé. Changer son mot de passe invalide ses autres sessions et ses cookies « se souvenir de moi » (signés sur `password`) et révoque sa clé (lot C).
-- Drapeau `User::$passwordChangeRequired` (migration, défaut `false` pour l'existant), posé à la création et à chaque réinitialisation par l'admin permanent ; un listener `kernel.request` redirige vers la page tant qu'il est vrai (sauf la page elle-même, `/logout`, `/api`, `/mcp`, les assets).
-- 12 caractères minimum ; `NotCompromisedPassword` selon la réponse à la question ouverte Q3.
-- `login_throttling` : `max_attempts: 5`, `interval: '15 minutes'`, plus un limiteur par email seul (20 par heure), passé par `limiter:` (classe étendant `AbstractRequestRateLimiter`).
-- Énumération par le temps de réponse : un user provider qui, pour un email inconnu, vérifie un hash factice avant de lever `UserNotFoundException` aligne les temps (un listener sur `LoginFailureEvent` arriverait trop tard, l'écart de temps étant déjà produit).
-- Déconnexion : `logout: { enable_csrf: true }`, le lien du menu devient un petit formulaire POST avec jeton (le CSRF sans état de Symfony vérifie `Origin`, pas garanti sur une navigation GET).
+- Drapeau `User::$passwordChangeRequired` (migration, défaut `false` pour l'existant), posé à la création (y compris par `app:user:create`) et à chaque réinitialisation par l'admin permanent, levé quand le membre change lui-même son mot de passe ; `PasswordChangeRequiredListener` redirige vers la page tant qu'il est vrai (sauf la page elle-même, `/logout`, `/api`, `/mcp`, les assets), et seulement en présence d'un cookie de session (aucune session démarrée sur les réponses publiques).
+- 12 caractères minimum ; `NotCompromisedPassword(skipOnError: true)` (Q3) sur la création, la réinitialisation et le changement.
+- `login_throttling` passé par `limiter: App\Security\LoginRateLimiter` : 25 essais par adresse et 5 par email + adresse sur 15 minutes, plus 20 par email sur 1 heure toutes adresses confondues. Contrepartie assumée : qui connaît l'email d'un membre peut bloquer ses connexions une heure.
+- Énumération par le temps de réponse : `UnknownUserTimingListener` hache le mot de passe essayé pour un email inconnu, ce qui aligne les temps (mesuré en local : 0,68 à 0,70 s dans les deux cas).
+- Déconnexion : `logout: { enable_csrf: true }`, le lien du menu reste un lien GET portant le jeton (`logout_path()`) : le CSRF sans état vérifie `Sec-Fetch-Site`, un lien venu d'un autre site arrive en `cross-site` et ne déconnecte pas.
 
 **Lot E — En-têtes HTTP et logs.**
 - `SecurityHeadersListener` ajoute `X-Content-Type-Options: nosniff` et `Permissions-Policy: camera=(), microphone=(), geolocation=()` sur toute réponse principale.
-- CSP complète avec nonce : `default-src 'self'; script-src 'self' 'nonce-…'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`. Le nonce est généré par requête et passé à `importmap()` (`{{ importmap('app', {nonce: csp_nonce}) }}`). Livrée d'abord en `Content-Security-Policy-Report-Only` (une semaine, violations journalisées par un endpoint `/csp-report`), puis basculée en bloquante.
-- Monolog prod : canal `http_client` exclu du handler `main` (les requêtes vers `chat.googleapis.com?key=…&token=…` ne sont plus journalisées). Retrait manuel de `GOOGLE_CHAT_DSN` du `.env` de prod.
+- CSP complète avec nonce : `default-src 'self'; script-src 'self' 'nonce-…'; style-src 'self' 'unsafe-inline'` + Google Fonts ; `font-src` gstatic ; `img-src 'self' data:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'`, `report-uri /csp-report` ; `frame-ancestors 'none'` reste dans l'en-tête bloquant. Le nonce est stable sur la session (HMAC du cookie de session et de `kernel.secret`, aléatoire sans session) et non tiré par requête : Turbo recopie sur les scripts des pages suivantes le nonce de leur réponse, alors que la politique reste celle du premier chargement. Il est passé à `importmap()` et à la meta `csp-nonce` (Turbo) dans les layouts `base` et `security`. `styles/app.css` et `live.min.css` sont liés par `<link>` au lieu d'être importés par le JS (AssetMapper en faisait des modules `data:` bloqués par Chrome). Livrée d'abord en `Content-Security-Policy-Report-Only` (une semaine, violations journalisées sur le canal `csp` par `/csp-report`, réservé aux membres connectés), puis basculée en bloquante.
+- Monolog prod : canaux `http_client` et `csp` exclus du handler `main` (les requêtes vers `chat.googleapis.com?key=…&token=…` ne sont plus journalisées) ; handler `csp` dédié sur stderr, au niveau warning. Retrait manuel de `GOOGLE_CHAT_DSN` du `.env` de prod.
 - Webhooks en clair en base : risque accepté et documenté (la base est sur le même périmètre que `APP_SECRET`), pas de chiffrement.
 
 **Lot F — IA et MCP.**
 - Plafond de renommages par passage (`AiCategoryCurator::MAX_RENAMES_PER_PASS = 10`), partagé entre le passage IA de Radar et `rename_category` du MCP ; au-delà, l'action est rejetée et journalisée comme les fusions.
-- Plafond de `reclassify_link` et `redescribe_link` par passage MCP (50).
+- Plafond de `reclassify_link` et `redescribe_link` confondus par passage MCP (`AiLinkReviser::MAX_REVISIONS_PER_PASS = 50`), refus inscrits au journal comme les fusions.
 - `ReadTools` : les champs texte tiers (titre, description, site, contexte, noms de catégories) sont renvoyés sur une ligne (retours à la ligne et tabulations remplacés par une espace), pour casser la mise en forme d'une consigne injectée.
-- Côté poste : la page d'aide MCP (`McpHelpController`) recommande une session Claude Code dédiée, ouverte dans un dossier dont le `.claude/settings.json` n'autorise que `mcp__radar__*` et refuse `Bash`, `Write`, `Edit`, `WebFetch`, `mcp__computer-use__*`, `mcp__Claude_Browser__*`. Le serveur `radar` est retiré de la configuration MCP du projet de développement.
-- Lot de l'IA de classement ramené de 30 à 10 liens (`AiLinkPass::LINK_LIMIT`) : une page piégée influence moins de voisins, au prix de plus d'appels.
+- Côté poste : la page d'aide MCP (`/aide/mcp`) fournit un fichier `radar-mcp.json` et recommande une session Claude Code isolée, `claude --tools "" --strict-mcp-config --mcp-config radar-mcp.json` (plus simple et plus fermé qu'un `.claude/settings.json` en allow/deny). Le serveur `radar` est retiré de la configuration MCP du projet de développement.
+- L'IA de classement garde 30 liens par passage (`AiLinkPass::LINK_LIMIT`) mais les envoie par lots de 10 (`BATCH_SIZE`) : une page piégée influence moins de voisins, sans diviser par trois la capacité du passage planifié (deux par jour ouvré). Si l'IA échoue sur un lot, les lots déjà appliqués restent.
 
 **Lot G — Clients.**
 - Extension :
   - `checkDuplicate()` n'envoie que des URL http(s), fragment retiré, et jamais pour un hôte `localhost`, IP privée ou nom sans point ;
   - la politique de confidentialité dit la vérité : l'adresse est envoyée à l'ouverture de la bulle pour signaler un doublon ;
-  - `packagedManifest()` retire `https://radar.wip/*` des `host_permissions` ;
+  - `packagedManifest()` limite les `host_permissions` du paquet des membres à l'hôte configuré (`DEFAULT_URI`) ; le manifest source garde `radar.wip` pour la recette ;
   - champ de clé en `type="password"` ;
   - version 0.3.0 pour déclencher l'alerte de mise à jour.
 - iOS :
   - l'URL est extraite sur l'appareil (`NSDataDetector`), seul le premier lien http(s) part au serveur, jamais le texte ;
-  - confirmation selon la question ouverte Q1 ;
+  - geste unique conservé (Q1) : l'URL extraite s'affiche trois secondes avec un bouton « Annuler » avant l'envoi ;
   - trousseau en `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` (l'élément existant est réécrit à la première lecture) ;
   - bouton « Oublier la clé » dans `KeyView`.
 - Côté serveur, `SharedLink::$text` reste accepté une version (anciennes apps), puis retiré.
@@ -91,10 +95,10 @@ Huit lots indépendants, chacun commitable et déployable seul, ordonnés par ra
 **Lot H — Infra et divers.**
 - Image : utilisateur non root (`USER www-data`, `setcap` sur FrankenPHP pour le port 80 comme le documente l'image, `chown` des volumes `data` et `storage` à la première migration).
 - `.mcp.json` : versions épinglées (`chrome-devtools-mcp@x.y.z`, `@playwright/mcp@x.y.z`).
-- `McpTokenHandler` refuse un jeton de moins de 32 caractères.
-- `.env.script.example` : `REMOTE_USER=` et `REMOTE_HOST=` vides.
-- `/liens/reprendre` et `/design-system` selon la question ouverte Q4.
-- Images orphelines : `LinkManager::remove()` supprime aussi l'aperçu et la favicon si aucun autre lien ne les référence.
+- `McpTokenHandler` refuse un secret de moins de 32 caractères, à l'appel et non au démarrage (une erreur de configuration ne fait pas tomber le site).
+- `.env.script.example` : `REMOTE_USER=` et `REMOTE_HOST=` vides ; le nom du serveur est aussi retiré de `forge/stack.md` (Q5).
+- `/liens/reprendre` et `/design-system` réservés à l'admin permanent (Q4), l'entrée « Reprendre un lien de Chat » masquée aux autres.
+- Images orphelines : `LinkMediaCleanupListener` (`postRemove` de `Link`) supprime l'aperçu et la favicon que plus aucun lien n'utilise.
 - Ports SSRF : vérification sur le VPS (depuis le conteneur, `curl` vers l'IP publique du VPS sur les ports non exposés) ; si un service répond, règle `DOCKER-USER` côté hôte, pas de code.
 
 **Impact sur les clients existants** :
@@ -134,29 +138,33 @@ Huit lots indépendants, chacun commitable et déployable seul, ordonnés par ra
 
 | Fichier | Rôle |
 |---|---|
-| `src/Exception/LinkRateLimitException.php` | Création de liens au-delà du plafond horaire. |
+| `src/EventListener/LinkSubmissionThrottleListener.php` | Plafond de 30 liens par heure et par membre, à la requête (429). |
 | `src/Controller/AccountController.php` | Page « Mon mot de passe ». |
 | `src/Form/AccountPasswordType.php`, `src/Form/Model/AccountPassword.php` | Mot de passe actuel + nouveau. |
 | `src/EventListener/PasswordChangeRequiredListener.php` | Redirige vers la page tant que le drapeau est posé. |
-| `src/Security/EmailLoginRateLimiter.php` | Limiteur de connexion par email + par IP. |
-| `src/Security/TimingSafeUserProvider.php` | Hash factice vérifié pour un email inconnu. |
+| `src/Security/LoginRateLimiter.php` | Limiteur de connexion par adresse, par email + adresse, et par email seul. |
+| `src/Security/UnknownUserTimingListener.php` | Hache le mot de passe essayé pour un email inconnu. |
 | `templates/account/password.html.twig` | Formulaire. |
 | `src/Controller/CspReportController.php` | Reçoit les rapports de violation pendant la phase report-only. |
-| `migrations/VersionXXXX.php` | Colonne `password_change_required`. |
+| `src/EventListener/LinkMediaCleanupListener.php` | Supprime l'aperçu et la favicon qu'aucun lien n'utilise plus. |
+| `migrations/Version20261204090753.php` | Colonne `password_change_required`. |
 | Tests associés (voir Stratégie de test) | |
 
 ### Fichiers à modifier
 
 | Fichier | Modification |
 |---|---|
-| `composer.lock`, `package-lock.json` | Lot A. |
-| `src/Service/Preview/PreviewImageStore.php` | `Accept-Encoding: identity`, refus de `Content-Encoding`. |
+| `composer.json`, `composer.lock`, `package-lock.json`, `config/reference.php` | Lot A (minimums relevés par `bump-after-update`, référence de config régénérée). |
+| `src/Service/Preview/PreviewImageStore.php` | `Accept-Encoding: identity`. |
 | `src/Service/SourcePublisher.php` | Plafond de 20 articles par relève. |
-| `src/Service/LinkManager.php` | Limiteur sur `add()` et `collect()` ; nettoyage des images orphelines dans `remove()`. |
-| `config/packages/rate_limiter.yaml` | Limiteurs `link_submission`, `login_email`. |
+| `config/packages/rate_limiter.yaml` | Limiteurs `link_submission`, `login_address`, `login_email_address`, `login_email` (pool mémoire en dev et en test). |
 | `config/packages/messenger.yaml`, `environments/prod/compose.yaml`, `.symfony.local.yaml` | Transport `announce`, consumer sur trois transports. |
-| `config/packages/api_platform.yaml` | `LinkRateLimitException: 429`. |
-| `src/Service/UserManager.php` | Révocation de la clé ; drapeau à la création et à la réinitialisation. |
+| `config/services.yaml`, `.env.test` | Câblage des nouveaux services ; jeton MCP de test à 34 caractères. |
+| `src/Service/UserManager.php` | Révocation de la clé ; drapeau à la création et à la réinitialisation, levé au changement par le membre. |
+| `src/Form/UserCreationType.php`, `src/Form/UserPasswordType.php` | 12 caractères min. dans l'aide des champs. |
+| `src/Controller/LinkController.php`, `src/Controller/PageController.php`, `templates/components/LinkForm.html.twig` | `/liens/reprendre` et `/design-system` réservés à l'admin permanent (Q4). |
+| `templates/security.html.twig`, `assets/app.js`, `assets/controllers.json` | Nonce sur le layout de connexion ; feuilles de style liées par `<link>`. |
+| `deploy.sh` | Compte de `--reset` créé en `www-data`. |
 | `src/ApiResource/ExtensionCategorySelection.php`, `src/ApiResource/ExtensionLink.php` | `Count`, `All(Type int)`. |
 | `src/EventListener/ExtensionApiThrottleListener.php` | Clé du limiteur = IP + empreinte du jeton. |
 | `src/Entity/User.php` | Drapeau. |
@@ -165,11 +173,11 @@ Huit lots indépendants, chacun commitable et déployable seul, ordonnés par ra
 | `templates/base.html.twig` | Déconnexion en formulaire POST ; nonce passé à `importmap()`. |
 | `src/EventListener/SecurityHeadersListener.php` | `nosniff`, `Permissions-Policy`, CSP à nonce. |
 | `config/packages/monolog.yaml` | `!http_client` sur `main` en prod. |
-| `src/Service/AiCategoryCurator.php`, `src/Mcp/ReviewTools.php`, `src/Service/AiLinkPass.php` | Plafonds de renommage et de révision, lot de 10. |
+| `src/Service/AiCategoryCurator.php`, `src/Service/AiLinkReviser.php`, `src/Service/AiLinkPass.php` | Plafonds de renommage et de révision, lots de 10. |
 | `src/Mcp/ReadTools.php` | Champs texte sur une ligne. |
 | `templates/mcp_help/*` | Session Claude Code dédiée. |
 | `extension/popup.js`, `popup.html`, `manifest.json`, `src/Service/ExtensionPackage.php`, `public/confidentialite-extension.html` | Lot G, extension. |
-| `ios/RadarShare/ShareViewController.swift`, `ios/Shared/KeyStore.swift`, `ios/Shared/RadarClient.swift`, `ios/Radar/KeyView.swift` | Lot G, iOS. |
+| `ios/RadarShare/ShareViewController.swift`, `ios/Shared/KeyStore.swift`, `ios/Shared/RadarClient.swift`, `ios/Radar/KeyView.swift`, `ios/README.md` | Lot G, iOS. |
 | `docker/Dockerfile`, `.mcp.json`, `src/Security/McpTokenHandler.php`, `environments/prod/.env.script.example` | Lot H. |
 | `forge/stack.md` | Versions, transports, en-têtes. |
 
@@ -271,11 +279,11 @@ Huit lots indépendants, chacun commitable et déployable seul, ordonnés par ra
 ## Critères de sortie
 
 - [ ] `make phpunit` et `make playwright` verts ; `make lint` sans finding.
-- [ ] `symfony composer audit` et `npm audit` : 0 avis.
+- [x] `symfony composer audit` et `npm audit` : 0 avis.
 - [ ] Toutes les métriques à leur cible.
 - [ ] Bascule prod validée : en-têtes, worker, annonce réelle, extension 0.3.0 installée, build iOS distribuée.
-- [ ] Questions ouvertes tranchées et reportées dans le plan.
-- [ ] `forge/stack.md` aligné.
+- [x] Questions ouvertes tranchées et reportées dans le plan.
+- [x] `forge/stack.md` aligné.
 
 ## Risques et mitigations
 

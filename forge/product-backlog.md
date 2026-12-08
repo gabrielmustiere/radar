@@ -29,6 +29,8 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-11-30 | Éditer | C3.8 | Mise en cohérence aussi depuis Claude Code (accès MCP par jeton) et plafond de trois fusions par 24 h — sync post-livraison de la story 024-f-classement-ia |
 | 2026-11-30 | Enrichir | C4.8, `familles-liens` | Filtre par famille (flux RSS, skills IA, autres) cumulé aux autres filtres, marquage des skills par les membres et l'IA, accès par MCP — sync post-livraison de la story 025-f-familles-liens |
 | 2026-12-02 | Enrichir | C5.1, C5.3, `channels-annonce` | Channels Google Chat déclarés dans Radar par les admins : channel par défaut permanent, channel dédié aux flux RSS ou à un type de source, plus de DSN en configuration — sync post-livraison de la story 026-f-espaces-annonce-chat |
+| 2026-12-05 | Éditer | C1.4, C1.7, C1.8, C1.9, C3.8, R13 | Reprise de l'historique Chat réservée à l'admin permanent, 20 articles au plus par relève, mot de passe à changer à la première connexion et changeable par chaque membre, clé révoquée au changement de mot de passe, dix renommages par passage de l'IA — sync post-livraison de la story 027-t-correctifs-audit-securite |
+| 2026-12-05 | Enrichir | R15 | Plafond de 30 liens par heure et par membre, tous canaux de saisie confondus — sync post-livraison de la story 027-t-correctifs-audit-securite |
 | 2026-12-08 | Enrichir | C4.9, C5.4, `votes-liens` | « J'aime » anonyme sur les liens, tri « Plus appréciés » cumulé aux filtres, top 5 hebdo facultatif dans Google Chat le lundi à 10 h — sync post-livraison de la story 028-f-votes-liens |
 
 ## Domaines fonctionnels
@@ -49,12 +51,12 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 - **C1.1** — Un membre peut ajouter un lien en collant son URL et en choisissant une à trois catégories, en moins de 15 secondes.
 - **C1.2** — Un membre peut joindre à son lien une phrase de contexte facultative (pour dire pourquoi c'est utile).
 - **C1.3** — Le système peut signaler qu'un lien existe déjà, renvoyer vers sa carte et proposer d'y ajouter les catégories choisies, dans la limite de trois (pour éviter deux cartes classées différemment).
-- **C1.4** — Un contributeur peut reprendre un lien de l'historique Chat en conservant sa date et son posteur d'origine (pour amorcer la base avant l'ouverture).
+- **C1.4** — L'admin permanent peut reprendre un lien de l'historique Chat en conservant sa date et son posteur d'origine (pour amorcer la base avant l'ouverture).
 - **C1.5** — Le posteur peut corriger le contexte de son lien ou retirer ce lien.
 - **C1.6** — Un admin peut enregistrer ou retirer une source (flux RSS ou Atom) avec une à trois catégories, consulter son état de relève et la relever à la demande (en reprenant au besoin les articles des dernières heures).
-- **C1.7** — Le système peut publier automatiquement, avec les catégories de la source et un marqueur « auto », chaque nouvel article d'une source suivie.
-- **C1.8** — L'admin permanent peut créer un compte (email, équipe, mot de passe provisoire), le modifier, le désactiver puis le réactiver, et lui donner ou retirer le statut admin (pour ouvrir Radar à un collègue et partager l'administration sans passer par le serveur, en gardant seul la main sur les comptes).
-- **C1.9** — Un membre peut ajouter la page qu'il lit depuis son navigateur (icône ou clic droit), avec les mêmes règles qu'un ajout dans Radar, grâce à une clé personnelle limitée à l'ajout, révocable et expirant après 90 jours sans usage.
+- **C1.7** — Le système peut publier automatiquement, avec les catégories de la source et un marqueur « auto », les nouveaux articles d'une source suivie, au plus les 20 plus récents par relève (les autres sont écartés sans publication).
+- **C1.8** — L'admin permanent peut créer un compte (email, équipe, mot de passe provisoire, que le membre doit changer à sa première connexion), le modifier, le désactiver puis le réactiver, et lui donner ou retirer le statut admin (pour ouvrir Radar à un collègue et partager l'administration sans passer par le serveur, en gardant seul la main sur les comptes). Chaque membre peut changer lui-même son mot de passe.
+- **C1.9** — Un membre peut ajouter la page qu'il lit depuis son navigateur (icône ou clic droit), avec les mêmes règles qu'un ajout dans Radar, grâce à une clé personnelle limitée à l'ajout, révocable, révoquée quand le mot de passe change ou que le compte est désactivé, et expirant après 90 jours sans usage.
 - **C1.10** — Un membre peut télécharger l'extension depuis Radar, suivre sa procédure d'installation, consulter une FAQ et être prévenu dans la bulle qu'une nouvelle version est disponible.
 - **C1.11** — Un membre peut installer Radar sur l'écran d'accueil de son téléphone (Android ou iPhone) et, sur Android, y partager un lien depuis n'importe quelle app : le formulaire d'ajout s'ouvre avec le lien prérempli, aux mêmes règles qu'un ajout dans Radar.
 - **C1.12** — Un membre peut envoyer un lien dans Radar en un geste depuis le menu Partager de n'importe quelle app de son iPhone, grâce à une app native installée hors App Store et à sa clé personnelle : le lien arrive « à classer », sans catégorie ni ouverture de Radar.
@@ -78,7 +80,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 - **C3.5** — Le système peut attribuer à une nouvelle catégorie l'équipe de son créateur (Développement, Produit, QA ou Management) ; un admin peut la changer ou la retirer.
 - **C3.6** — Un membre peut repérer les liens « à classer » (badge sur la carte, filtre du fil) et classer l'un d'eux avec une à trois catégories, existantes ou créées sur le moment ; le lien est alors annoncé dans Chat.
 - **C3.7** — Le système peut classer par IA, deux fois par jour ou à la demande de l'admin permanent, les liens « à classer » dans une à trois catégories, existantes ou créées par l'IA (sans équipe) quand aucune ne convient ; le lien est alors annoncé dans Chat avec un marqueur « IA ».
-- **C3.8** — L'admin permanent peut lancer à la demande la mise en cohérence des catégories par l'IA (renommage, fusion de quasi-doublons, appliqués directement, au plus trois fusions par 24 h) depuis l'administration ou depuis Claude Code par un accès MCP protégé, et consulter le journal de chaque passage de l'IA.
+- **C3.8** — L'admin permanent peut lancer à la demande la mise en cohérence des catégories par l'IA (renommage, fusion de quasi-doublons, appliqués directement, au plus trois fusions par 24 h et dix renommages par passage) depuis l'administration ou depuis Claude Code par un accès MCP protégé, et consulter le journal de chaque passage de l'IA.
 
 ### D4 — Exploration
 
@@ -179,7 +181,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 - **R2 — Pas de curateur** : tous les membres ont les mêmes droits pour ajouter, classer, reclasser, créer, renommer ou fusionner une catégorie. Seul l'admin change l'équipe d'une catégorie (R13). Exception : à la demande de l'admin permanent, l'IA renomme ou fusionne des catégories, et chaque passage est journalisé (R14).
 - **R3 — Attribution** : chaque lien porte son posteur, affiché sur la carte.
 - **R12 — Retrait réservé au posteur** : seul le posteur corrige ou retire son lien ; un lien problématique se signale au posteur dans Chat.
-- **R13 — Admins** : seuls les admins (comptes au statut admin, plus un admin permanent par configuration que l'interface ne peut ni désactiver ni priver du statut) gèrent les sources et l'équipe des catégories, et suppriment un lien ou relancent son annonce depuis sa carte ; ce sont les seules exceptions à R2. Seul l'admin permanent gère les comptes et la liste d'administration des liens, avec sa suppression multiple, ainsi que le lancement à la demande des passages de l'IA et leur journal. Les liens des sources ont pour posteur le compte système « Radar » (R3).
+- **R13 — Admins** : seuls les admins (comptes au statut admin, plus un admin permanent par configuration que l'interface ne peut ni désactiver ni priver du statut) gèrent les sources et l'équipe des catégories, et suppriment un lien ou relancent son annonce depuis sa carte ; ce sont les seules exceptions à R2. Seul l'admin permanent gère les comptes et la liste d'administration des liens, avec sa suppression multiple, reprend un lien de l'historique Chat, ainsi que le lancement à la demande des passages de l'IA et leur journal. Les liens des sources ont pour posteur le compte système « Radar » (R3).
 
 ### Workflows et états
 
@@ -192,6 +194,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 - **R7 — Ajout minimal** : seuls l'URL et une catégorie sont obligatoires (l'URL seule pour le partage depuis l'app iPhone) ; aucune feature n'ajoute de champ obligatoire à l'ajout (principe 1).
 - **R8 — Tout est partagé** : pas de collection privée et pas de fil de commentaires (anti-objectifs).
 - **R9 — Mesure agrégée** : les indicateurs sont des volumes ; aucune vue « qui a contribué combien » (anti-objectif « outil de reporting »).
+- **R15 — Plafond d'ajout** : un membre ajoute au plus 30 liens par heure, depuis Radar, l'extension et l'app iPhone confondus ; au-delà, l'ajout est refusé jusqu'à la fin de la fenêtre. Les liens des sources n'y sont pas soumis (plafond par relève, C1.7).
 - **R14 — Borne de l'IA** : l'IA ne comble que ce qui manque (catégories d'un lien « à classer », description absente) et, à la demande de l'admin permanent, met le référentiel de catégories en cohérence. Elle ne retire pas à un lien une catégorie posée par un membre (hors fusion), et ne touche ni au contexte du posteur ni à une description saisie à la main.
 
 ### Exigences réglementaires

@@ -1,8 +1,8 @@
 {
-  "version": 2,
+  "version": 3,
   "title": "Corriger les points de l'audit de sécurité du 2026-12-03 : dépendances, worker, clés, mots de passe, en-têtes, IA/MCP, clients et infra",
   "created": "2026-12-03",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "tags": [
     "securite",
     "dependances",
@@ -72,6 +72,31 @@
       "date": "2026-12-04",
       "type": "Implémentation",
       "description": "Lot H livré (non commité) : McpTokenHandler refuse un secret de moins de 32 caractères (comme un secret vide ; prod à 64) ; /liens/reprendre et /design-system réservés à l'admin permanent, entrée « Reprendre un lien de Chat » masquée aux autres (Q4) ; LinkMediaCleanupListener (postRemove de Link) supprime image d'aperçu et favicon que plus aucun lien n'utilise ; .mcp.json épinglé (chrome-devtools-mcp 1.15.0, @playwright/mcp 0.0.86) ; nom du serveur et compte SSH retirés de .env.script.example et de forge/stack.md (Q5) ; image en www-data (setcap CAP_NET_BIND_SERVICE sur FrankenPHP, var/ et config Caddy à www-data), service migrate en root qui rend data et storage à www-data, compte de deploy.sh --reset créé en www-data. Vérifié par une image construite en local avec un compose de test isolé (secrets jetables) : volume simulé root rendu à www-data par migrate, web et worker en uid 33, /login 200, connexion, redirection vers le changement de mot de passe, changement réussi, écritures sessions, compteurs et visuels ; environnement supprimé ensuite. make lint sans finding, PHPUnit 739 verts, E2E Search, Modal, AddLink, Login verts. Écarts : (1) pas de méthode de dépôt pour les visuels : count() natif sur la colonne (LinkRepository au plafond Mago) ; (2) jeton trop court refusé à l'appel et non au démarrage (une erreur de config ne fait pas tomber le site) ; jeton de test passé à 34 caractères ; (3) le nom du serveur reste dans l'historique git et dans des stories antérieures ; (4) vérification des ports joignables depuis le conteneur (SSRF vers l'IP publique du VPS) non faite : à faire sur le serveur."
+    },
+    {
+      "date": "2026-12-04",
+      "type": "Livraison",
+      "description": "Huit lots livrés dans 349a790 (reconstruit depuis l'historique git)."
+    },
+    {
+      "date": "2026-12-04",
+      "type": "Release",
+      "description": "Publiée dans v1.13.0 (reconstruit depuis l'historique git)."
+    },
+    {
+      "date": "2026-12-05",
+      "type": "Sync",
+      "description": "16 écarts réalignés dans le plan, 3/6 critères de sortie cochés, 7 non livrés dont la bascule prod et la CSP bloquante, 8 dettes ouvertes ; stack et backlog réalignés."
+    },
+    {
+      "date": "2026-12-05",
+      "type": "ADR",
+      "description": "Quatre décisions gravées : ADR-0001 nonce CSP par session, ADR-0002 plafond de création à la requête, ADR-0003 worker unique et file announce, ADR-0004 webhooks Chat en clair."
     }
-  ]
+  ],
+  "delivery": {
+    "date": "2026-12-04",
+    "release": "v1.13.0",
+    "commit": "349a790"
+  }
 }

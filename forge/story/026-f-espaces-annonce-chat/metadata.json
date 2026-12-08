@@ -9,6 +9,7 @@
     "administration",
     "sources-automatiques"
   ],
+  "backlog": "channels-annonce",
   "changelog": [
     {
       "date": "2026-12-01",
