@@ -40,10 +40,15 @@
       "date": "2026-12-08",
       "type": "Livraison",
       "description": "Livre le « j'aime » anonyme sur les liens, le tri « Plus appréciés » et le top 5 hebdo facultatif dans Google Chat."
+    },
+    {
+      "date": "2026-12-08",
+      "type": "Release",
+      "description": "Publiée dans v1.14.0 — Votes de liens & top hebdo."
     }
   ],
   "delivery": {
     "date": "2026-12-08",
-    "release": null
+    "release": "v1.14.0"
   }
 }

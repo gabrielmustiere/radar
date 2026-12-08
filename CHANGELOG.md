@@ -10,6 +10,17 @@ Chaque version porte un **titre** et distingue les **évolutions fonctionnelles*
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-08 — Votes de liens & top hebdo
+
+### ✨ Fonctionnel
+- **« J'aime » sur les liens** — chaque membre peut aimer un lien (anonymement, sauf ses propres liens) ; le compteur s'affiche sur la carte, y compris sur mobile.
+- **Tri « Plus appréciés »** — classe le flux par nombre de « j'aime », cumulable avec les filtres existants.
+- **Top 5 hebdo dans Google Chat** — facultatif, activé par un admin sur le channel de son choix ; envoyé chaque lundi à 10 h (heure de Paris), une seule fois par semaine.
+
+### 🔧 Technique
+- **Ports de dev dédiés** — les services Docker de développement utilisent leurs propres ports pour éviter les conflits locaux.
+- **Messenger** — `SendWeeklyTop` planifié par le scheduler, journal `weekly_top` à semaine unique ; nouvelle migration (table des « j'aime » et compteur dénormalisé sur les liens).
+
 ## [1.13.0] - 2026-12-04 — Correctifs de l'audit de sécurité
 
 ### ✨ Fonctionnel
@@ -378,7 +389,8 @@ Chaque version porte un **titre** et distingue les **évolutions fonctionnelles*
 - **Outillage qualité** — PHPUnit 13, PHPStan level 10, PHP-CS-Fixer, PHP Insights et Symfony AI Mate.
 - **Tests E2E en PHP** — Playwright PHP remplace Playwright JS : les tests tournent avec PHPUnit (testsuite `e2e`, `make playwright`).
 
-[Unreleased]: https://github.com/gabrielmustiere/radar/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/gabrielmustiere/radar/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/gabrielmustiere/radar/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/gabrielmustiere/radar/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/gabrielmustiere/radar/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/gabrielmustiere/radar/compare/v1.10.1...v1.11.0
