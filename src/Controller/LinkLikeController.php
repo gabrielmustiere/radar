@@ -6,7 +6,6 @@ namespace App\Controller;
 
 use App\Entity\Link;
 use App\Entity\User;
-use App\Exception\OwnLinkLikeException;
 use App\Service\LinkLiker;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,11 +22,7 @@ final class LinkLikeController extends AbstractController
     public function like(Link $link, Request $request, LinkLiker $liker, #[CurrentUser] User $user): Response
     {
         $liked = $request->request->getBoolean('liked');
-        try {
-            ($liked ? $liker->like(...) : $liker->unlike(...))($link, $user);
-        } catch (OwnLinkLikeException $exception) {
-            throw $this->createAccessDeniedException($exception->getMessage(), $exception);
-        }
+        ($liked ? $liker->like(...) : $liker->unlike(...))($link, $user);
 
         if ($request->headers->has('Turbo-Frame')) {
             return $this->render('link/_like.html.twig', [

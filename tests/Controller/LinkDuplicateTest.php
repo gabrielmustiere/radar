@@ -29,6 +29,8 @@ final class LinkDuplicateTest extends LinkWebTestCase
         ));
         self::assertSelectorTextContains('[data-test="link-form"]', 'Ce lien est déjà dans Radar.');
         self::assertSelectorNotExists('[data-test="link-duplicate"] [data-test="link-admin-actions"]');
+        self::assertSelectorNotExists('[data-test="link-duplicate"] [data-test="link-like"]');
+        self::assertSelectorExists('[data-test="link-duplicate"] [data-test="link-like-count"]');
 
         $client->clickLink('Voir la carte');
         self::assertResponseIsSuccessful();

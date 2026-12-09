@@ -55,7 +55,7 @@ final readonly class FeedSelection
         $this->filtered = 0 !== $this->activeCount || [] !== $this->chosen->families || !$chosen->query->isEmpty();
     }
 
-    /** Page courante, ou la même avec un autre tri : changer de tri garde les filtres et repart de la première page. */
+    /** Page courante, ou la même avec un autre tri : changer de tri garde les filtres et repart du premier lot. */
     public function current(?LinkSort $sort = null): FeedLink
     {
         return null === $sort

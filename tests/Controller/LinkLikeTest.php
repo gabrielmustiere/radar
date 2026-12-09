@@ -10,7 +10,7 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
-/** Un membre aime un lien depuis sa carte : seul le bouton se recharge, et le posteur ne peut pas aimer son lien. */
+/** Un membre aime un lien depuis sa carte, le sien compris : seul le bouton se recharge. */
 final class LinkLikeTest extends LinkWebTestCase
 {
     public function testMemberLikesThenUnlikesALinkInsideItsFrame(): void
@@ -68,30 +68,19 @@ final class LinkLikeTest extends LinkWebTestCase
         self::assertSelectorTextSame(sprintf('turbo-frame#link-like-%d [data-test="link-like-count"]', $id), '1');
     }
 
-    public function testThePosterSeesTheCountWithoutAButtonAndIsRefused(): void
+    public function testThePosterLikesTheirOwnLink(): void
     {
-        [$client, $id, $page] = $this->linkPostedByAdminSeenBy('karim@example.com');
-        // Un lien de karim donne à l'admin un formulaire, donc un jeton valide pour sa session.
-        $run = substr((string) strrchr(haystack: $page, needle: '='), offset: 1);
-        $this->submit($client, [
-            'url' => 'https://example.com/karim-' . $run,
-            'categories' => [$this->createCategory('Karim ' . $run)],
-        ]);
-        $client->loginUser($this->user('admin@example.com'));
+        [$client, $id, $page] = $this->linkPostedByAdminSeenBy('admin@example.com');
+        $frame = sprintf('turbo-frame#link-like-%d', $id);
 
         $crawler = $client->request('GET', $page);
-        self::assertSelectorNotExists(sprintf('turbo-frame#link-like-%d [data-test="link-like"]', $id));
-        self::assertSelectorTextSame(sprintf('turbo-frame#link-like-%d [data-test="link-like-count"]', $id), '0');
-        $token = $crawler
-            ->filter('[data-test="link-like"]')
-            ->closest('form')
-            ?->filter('input[name="_token"]')
-            ->attr('value');
+        self::assertSelectorExists($frame . ' [data-test="link-like"][aria-pressed="false"]');
+        $client->submit($crawler->filter($frame . ' form')->form(), [], ['HTTP_TURBO_FRAME' => 'link-like-' . $id]);
 
-        $client->request('POST', sprintf('/liens/%d/jaime', $id), ['_token' => $token, 'liked' => '1']);
-
-        self::assertResponseStatusCodeSame(403);
-        self::assertSame(0, $this->likeCount($id));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists($frame . ' [data-test="link-like"][aria-pressed="true"]');
+        self::assertSelectorTextSame($frame . ' [data-test="link-like-count"]', '1');
+        self::assertSame(1, $this->likeCount($id));
     }
 
     public function testAnInvalidTokenChangesNothing(): void

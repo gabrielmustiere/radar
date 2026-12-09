@@ -32,15 +32,11 @@ final class PageController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $links = $this->linkRepository->findFiltered($query->filter($categories), $query->page);
-        if ($links->getPageNumber() > 1 && 0 === $links->count()) {
-            throw $this->createNotFoundException();
-        }
+        $links = $this->linkRepository->findFiltered($query->filter($categories));
 
         return $this->render('page/index.html.twig', [
             'links' => $links,
             'q' => $query->q,
-            'page' => $query->page,
             'teams' => $query->team,
             'categories' => $categories,
             'types' => $query->type,

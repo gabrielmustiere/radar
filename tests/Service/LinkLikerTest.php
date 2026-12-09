@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Service;
 
 use App\Entity\User;
-use App\Exception\OwnLinkLikeException;
 use App\Repository\LinkLikeRepository;
 use App\Repository\UserRepository;
 use App\Service\LinkLiker;
@@ -44,16 +43,16 @@ final class LinkLikerTest extends AiTestCase
         self::assertSame(0, $this->reload($link)->getLikeCount());
     }
 
-    public function testThePosterCannotLikeTheirOwnLink(): void
+    public function testThePosterLikesAndUnlikesTheirOwnLink(): void
     {
         $link = $this->link();
 
-        try {
-            $this->liker()->like($link, $this->member('marie@example.com'));
-            self::fail('Le posteur a pu aimer son propre lien.');
-        } catch (OwnLinkLikeException) {
-            self::assertSame(0, $this->reload($link)->getLikeCount());
-        }
+        $this->liker()->like($link, $this->member('marie@example.com'));
+        $link = $this->reload($link);
+        self::assertSame(1, $link->getLikeCount());
+
+        $this->liker()->unlike($link, $this->member('marie@example.com'));
+        self::assertSame(0, $this->reload($link)->getLikeCount());
     }
 
     public function testAnUnclassifiedOrSeededLinkCanBeLiked(): void

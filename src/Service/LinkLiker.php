@@ -7,14 +7,13 @@ namespace App\Service;
 use App\Entity\Link;
 use App\Entity\LinkLike;
 use App\Entity\User;
-use App\Exception\OwnLinkLikeException;
 use App\Repository\LinkLikeRepository;
 use App\Repository\LinkRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * « J'aime » d'un membre sur un lien : binaire, retirable, anonyme, refusé au posteur. Aimer deux fois ou retirer un vote
+ * « J'aime » d'un membre sur un lien, le sien compris : binaire, retirable, anonyme. Aimer deux fois ou retirer un vote
  * absent ne change rien. Le compteur du lien est recompté sous son verrou, pour que deux votes simultanés ne se perdent
  * pas.
  */
@@ -30,10 +29,6 @@ final readonly class LinkLiker
 
     public function like(Link $link, User $member): void
     {
-        if ($link->getPostedBy()->getId() === $member->getId()) {
-            throw new OwnLinkLikeException();
-        }
-
         $this->update($link, $member, function (?LinkLike $like) use ($link, $member): void {
             if (null === $like) {
                 $this->entityManager->persist(new LinkLike($link, $member, $this->clock->now()));

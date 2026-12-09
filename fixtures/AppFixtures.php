@@ -321,6 +321,9 @@ class AppFixtures extends Fixture
         ],
     ];
 
+    /** Liens de remplissage, plus anciens que les vrais : le fil dépasse deux lots de 50 cartes (chargement continu). */
+    private const int FILLER_LINKS = 110;
+
     /**
      * « J'aime » de démo, jamais du posteur. Aucun lien ne dépasse 1 : un « j'aime » d'admin sur claude-code le met en
      * tête du tri « Plus appréciés » (`LinkLikeTest`).
@@ -419,6 +422,7 @@ class AppFixtures extends Fixture
         $this->sourceLinks($manager, $architecture ?? throw new \LogicException('Catégorie Architecture absente.'));
         $this->announcementChannel($manager);
         $this->likes($manager, $links, $users);
+        $this->fillerLinks($manager, $categories, array_values($users));
 
         $manager->flush();
     }
@@ -434,6 +438,34 @@ class AppFixtures extends Fixture
             $member = $users[$email] ?? throw new \LogicException(sprintf('Compte %s absent.', $email));
             $manager->persist(new LinkLike($link, $member, new \DateTimeImmutable('-1 day')));
             $link->recountLikes($link->getLikeCount() + 1);
+        }
+    }
+
+    /**
+     * @param list<Category> $categories
+     * @param list<User> $users
+     */
+    private function fillerLinks(ObjectManager $manager, array $categories, array $users): void
+    {
+        for ($index = 1; $index <= self::FILLER_LINKS; ++$index) {
+            $url = sprintf('https://example.com/demo/lecture-%d', $index);
+            $category = $categories[$index % \count($categories)] ?? throw new \LogicException('Catégorie absente.');
+            $poster = $users[$index % \count($users)] ?? throw new \LogicException('Compte absent.');
+            $link = new Link(
+                $url,
+                $this->urlAnalyzer->normalize($url),
+                [$category],
+                $poster,
+                new \DateTimeImmutable(sprintf('-%d days', 60 + $index)),
+                $this->urlAnalyzer->sourceType($url),
+            );
+            $link->applyPreview(
+                new LinkPreview(sprintf('Lecture de démonstration n° %d', $index), null, null, 'example.com'),
+                null,
+                null,
+                new \DateTimeImmutable(),
+            );
+            $manager->persist($link);
         }
     }
 

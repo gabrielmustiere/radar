@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "title": "Aimer ses propres liens, voir au survol ce que fera le cœur, et parcourir le fil sans changer de page, 50 cartes à la fois",
+  "created": "2026-12-09",
+  "updated": "2026-12-09",
+  "tags": [
+    "vote",
+    "pagination"
+  ],
+  "changelog": [
+    {
+      "date": "2026-12-09",
+      "type": "Création",
+      "description": "Pitch initial rédigé : auto-vote compté partout (remplace la règle 2 de la story 028), cœur qui annonce l'action au survol, chargement continu 50 par 50 sur le fil et les catégories."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Planification",
+      "description": "Plan technique validé : garde d'auto-vote retirée, icônes alternées au survol, LiveAction more() sur une fenêtre de 50×lots recalculée, sentinelle Stimulus, page retirée de l'URL, fixtures enrichies."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Implémentation",
+      "description": "Sous-tâches 1 à 6 livrées (non commitées) : auto-vote, cœur au survol, fenêtre de 50×lots avec more() et sentinelle Stimulus, page retirée de l'URL, 110 liens de remplissage en fixtures ; PHPUnit 777 verts, E2E 73 (RichCardTest dépend du worker Messenger), Mago propre. Écarts : (1) helper LinkWebTestCase::createLinks() : liens créés en base, sans le plafond de 30 liens/h du formulaire ; (2) assertColumnByColumn remonté de MasonryTest dans E2ETestCase, partagé avec InfiniteScrollTest ; (3) LinkDuplicateTest vérifie la carte doublon sans bouton (absent du périmètre du plan) ; (4) tests/E2E/LinkLikeTest.php inchangé, non nécessaire ; (5) import Assert de FeedQuery retiré, orphelin."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Review",
+      "description": "Review ouverte : CORRECTIONS REQUISES ; 0 bloquant, 1 important ([BUG] liste estompée pendant more()), 1 mineur ([DOC] docblock getLikedLinkIds)."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Review",
+      "description": "Prêt à commiter ; 1 important et 1 mineur corrigés : [BUG] liste estompée pendant more() (data-loading limité à model(q)), [DOC] docblock de getLikedLinkIds."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Sync",
+      "description": "5 écarts (4 réalignés dans le plan), 18/18 critères d'acceptation et 7/7 critères de sortie cochés, 2 dettes ouvertes ; backlog réconcilié (V2 12/20) et C4.9 éditée."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Livraison",
+      "description": "Auto-vote, cœur annonçant l'action au survol et fil à chargement continu 50 par 50 livrés."
+    }
+  ],
+  "delivery": {
+    "date": "2026-12-09",
+    "release": null
+  }
+}

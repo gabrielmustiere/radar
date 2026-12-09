@@ -28,15 +28,15 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class LinkRepository extends ServiceEntityRepository
 {
-    public const int PER_PAGE = 24;
+    public const int PER_PAGE = 50;
 
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Link::class);
     }
 
-    /** @return WindowPage<Link> liens répondant à tous les filtres, plus récents d'abord, chacun avec toutes ses catégories */
-    public function findFiltered(LinkFilter $filter, int $page = 1): WindowPage
+    /** @return WindowPage<Link> les `$size` premiers liens répondant à tous les filtres, chacun avec toutes ses catégories */
+    public function findFiltered(LinkFilter $filter, int $size = self::PER_PAGE): WindowPage
     {
         $builder = $this
             ->filtered($filter)
@@ -44,12 +44,12 @@ class LinkRepository extends ServiceEntityRepository
             ->join('l.postedBy', 'u')
             ->leftJoin('l.source', 's')
             ->leftJoin('l.categories', 'c');
-        // Ordre total : à égalité de « j'aime », le plus récent d'abord, et des pages stables.
+        // Ordre total : à égalité de « j'aime », le plus récent d'abord, et une fenêtre qui ne fait que s'allonger.
         if (LinkSort::Liked === $filter->sort) {
             $builder->addOrderBy('l.likeCount', 'DESC');
         }
 
-        return $this->paginate($builder->addOrderBy('l.postedAt', 'DESC')->addOrderBy('l.id', 'DESC'), $page);
+        return $this->paginate($builder->addOrderBy('l.postedAt', 'DESC')->addOrderBy('l.id', 'DESC'), $size);
     }
 
     public function findOneByNormalizedUrl(string $normalizedUrl): ?Link
@@ -220,11 +220,11 @@ class LinkRepository extends ServiceEntityRepository
      *
      * @return WindowPage<Link>
      */
-    private function paginate(QueryBuilder $builder, int $page): WindowPage
+    private function paginate(QueryBuilder $builder, int $size): WindowPage
     {
         /** @var OffsetPaginator<Link> $paginator */
         $paginator = new OffsetPaginator(fetchJoinCollection: true);
 
-        return $paginator->paginate($builder, Window::fromPageNumberAndSize($page, self::PER_PAGE));
+        return $paginator->paginate($builder, Window::fromPageNumberAndSize(1, $size));
     }
 }

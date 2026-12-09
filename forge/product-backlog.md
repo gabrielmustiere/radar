@@ -2,7 +2,7 @@
 
 > Carte des capacités fonctionnelles et backlog priorisé dérivé de `forge/vision.md`.
 
-_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-08._
+_Document vivant — enrichi/édité au fil du cycle de vie, refondu lors d'un pivot. Date de dernière mise à jour : 2026-12-09._
 
 ## Changelog
 
@@ -32,6 +32,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 | 2026-12-05 | Éditer | C1.4, C1.7, C1.8, C1.9, C3.8, R13 | Reprise de l'historique Chat réservée à l'admin permanent, 20 articles au plus par relève, mot de passe à changer à la première connexion et changeable par chaque membre, clé révoquée au changement de mot de passe, dix renommages par passage de l'IA — sync post-livraison de la story 027-t-correctifs-audit-securite |
 | 2026-12-05 | Enrichir | R15 | Plafond de 30 liens par heure et par membre, tous canaux de saisie confondus — sync post-livraison de la story 027-t-correctifs-audit-securite |
 | 2026-12-08 | Enrichir | C4.9, C5.4, `votes-liens` | « J'aime » anonyme sur les liens, tri « Plus appréciés » cumulé aux filtres, top 5 hebdo facultatif dans Google Chat le lundi à 10 h — sync post-livraison de la story 028-f-votes-liens |
+| 2026-12-09 | Éditer | C4.9 | Le posteur peut aimer son propre lien, compté comme les autres jusque dans le top hebdo — sync post-livraison de la story 029-f-fil-continu-auto-vote |
 
 ## Domaines fonctionnels
 
@@ -92,7 +93,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 - **C4.6** — Un membre peut voir ce qui a été ajouté depuis sa dernière visite.
 - **C4.7** — Un membre peut filtrer le fil par équipe (un lien en fait partie si l'une de ses catégories a cette équipe) et ne voir alors que les catégories de cette équipe.
 - **C4.8** — Un membre peut filtrer les liens par famille (flux RSS, skills IA, autres), en cumul avec les autres filtres, et marquer ou démarquer un lien comme skill ; l'IA examine chaque lien une fois sans revenir sur la décision d'un membre, et l'admin permanent marque et liste les liens filtrés depuis Claude Code (MCP).
-- **C4.9** — Un membre peut aimer un lien qu'il n'a pas posté, ou retirer son « j'aime », voir sur chaque carte le nombre de « j'aime » sans savoir qui a aimé (R9), et trier le fil par « Plus appréciés » en cumul avec la recherche et les filtres.
+- **C4.9** — Un membre peut aimer un lien, le sien compris, ou retirer son « j'aime », voir sur chaque carte le nombre de « j'aime » sans savoir qui a aimé (R9), et trier le fil par « Plus appréciés » en cumul avec la recherche et les filtres.
 
 ### D5 — Diffusion Chat
 
@@ -240,7 +241,7 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
   - Story `010-f-fil-derniers-ajouts` · **livrée** v0.2.0
   - C4.4 · P4 · dép. `carte-apercu` · Vision : « la curiosité est le moteur de l'usage »
 
-### V2 — Court terme post-lancement · `9/20 livrées`
+### V2 — Court terme post-lancement · `12/20 livrées`
 
 - [ ] `indicateurs-mensuels` — Permettre au porteur du projet de consulter les indicateurs agrégés du mois pour évaluer les seuils et le signal d'arrêt à 3 mois.
   - Pas encore cadrée
@@ -293,14 +294,14 @@ Historique des évolutions structurantes (création, enrichissements, éditions 
 - [x] `classement-ia` — Permettre à l'IA de classer les liens « à classer », de décrire les liens sans description et, à la demande de l'admin permanent, de remettre les catégories en cohérence, pour que chaque lien soit retrouvable par besoin sans attendre un collègue.
   - Story `024-f-classement-ia` · **livrée** v1.7.0
   - C2.6, C3.7, C3.8 · P1, P5 · dép. `app-iphone-partage`, `vue-admin-liens` · Vision : principes 4 et 5 (éditions du 2026-11-29) / hypothèses 3 et 4
-- [ ] `familles-liens` — Permettre à un membre de filtrer les liens par famille (flux RSS, skills IA, autres) en cumul avec les autres filtres, et de marquer les skills avec l'IA, aussi depuis Claude Code, pour retrouver d'un geste les skills repérées et isoler ou écarter ce qui vient des flux.
-  - Story `025-f-familles-liens` · **clôture en cours**
+- [x] `familles-liens` — Permettre à un membre de filtrer les liens par famille (flux RSS, skills IA, autres) en cumul avec les autres filtres, et de marquer les skills avec l'IA, aussi depuis Claude Code, pour retrouver d'un geste les skills repérées et isoler ou écarter ce qui vient des flux.
+  - Story `025-f-familles-liens` · **livrée** v1.9.0
   - C4.8 · P2 · dép. `sources-automatiques`, `classement-ia` · Vision : problème central / principe 5 / anti-objectif IA (édition du 2026-11-30)
-- [ ] `channels-annonce` — Permettre à un admin de déclarer les channels Google Chat dans Radar et de router les annonces (channel par défaut, flux RSS, type de source) pour que le flot des sources suivies ne noie pas les trouvailles des collègues.
-  - Story `026-f-espaces-annonce-chat` · **clôture en cours**
+- [x] `channels-annonce` — Permettre à un admin de déclarer les channels Google Chat dans Radar et de router les annonces (channel par défaut, flux RSS, type de source) pour que le flot des sources suivies ne noie pas les trouvailles des collègues.
+  - Story `026-f-espaces-annonce-chat` · **livrée** v1.12.0
   - C5.3 · P1, P3, P8 · dép. `annonce-google-chat`, `sources-automatiques` · Vision : principe 4 / « la curiosité est le moteur de l'usage »
-- [ ] `votes-liens` — Permettre à un membre d'aimer un lien, de trier le fil par « Plus appréciés » et, si un admin l'active, de recevoir chaque lundi dans Google Chat le top 5 de la semaine, pour que l'avis collectif fasse remonter les liens utiles.
-  - Story `028-f-votes-liens` · **clôture en cours**
+- [x] `votes-liens` — Permettre à un membre d'aimer un lien, de trier le fil par « Plus appréciés » et, si un admin l'active, de recevoir chaque lundi dans Google Chat le top 5 de la semaine, pour que l'avis collectif fasse remonter les liens utiles.
+  - Story `028-f-votes-liens` · **livrée** v1.14.0
   - C4.9, C5.4 · P2, P4 · dép. `fil-derniers-ajouts`, `channels-annonce` · Vision : problème central / principe 4 / règle R9
 
 ### V3 — Long terme
@@ -314,7 +315,7 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 ### Capacités par horizon
 
 - **MVP** — livrées : C1.1, C1.2, C1.3, C1.4, C2.1, C2.3, C2.4, C3.1, C4.1, C4.2, C4.3, C4.4, C5.1, C5.2, C6.1 · planifiées : —
-- **V2** — livrées : C1.6, C1.7, C1.8, C1.9, C1.10, C1.11, C1.12, C1.13, C2.2, C2.6, C3.5, C3.6, C3.7, C3.8, C4.7, C6.3 · planifiées : C1.5, C2.5, C3.2, C3.3, C3.4, C4.5, C4.6, C4.8, C4.9, C5.3, C5.4, C6.2
+- **V2** — livrées : C1.6, C1.7, C1.8, C1.9, C1.10, C1.11, C1.12, C1.13, C2.2, C2.6, C3.5, C3.6, C3.7, C3.8, C4.7, C4.8, C4.9, C5.3, C5.4, C6.3 · planifiées : C1.5, C2.5, C3.2, C3.3, C3.4, C4.5, C4.6, C6.2
 - **V3** — livrées : — · planifiées : —
 
 ### Capacités non couvertes (à challenger)
@@ -324,9 +325,9 @@ _(dérivé — recalculé à chaque passe, ne pas maintenir à la main)_
 ### Parcours supportés
 
 - **P1** : entièrement supporté en MVP ; cartes par source (C2.2), ajout depuis le navigateur (C1.9) et téléchargement de l'extension (C1.10) livrés en V2 ; installation mobile et partage Android (C1.11) livrés en V2 ; partage depuis l'app iPhone (C1.12, puis classement C3.6) livré en V2 ; classement par l'IA (C3.7) et description par l'IA (C2.6) livrés en V2.
-- **P2** : entièrement supporté en MVP ; filtre par équipe (C4.7) livré en V2 (filtre par type de source C4.5, filtre par famille C4.8 et tri « Plus appréciés » C4.9 planifiés en V2).
+- **P2** : entièrement supporté en MVP ; filtre par équipe (C4.7), filtre par famille (C4.8) et tri « Plus appréciés » (C4.9) livrés en V2 (filtre par type de source C4.5 planifié en V2).
 - **P3** : partiellement supporté en MVP (reclassement C3.2 reporté en V2).
-- **P4** : entièrement supporté en MVP via le fil C4.4 (C4.6 et top hebdo C5.4 en V2).
+- **P4** : entièrement supporté en MVP via le fil C4.4 ; top hebdo (C5.4) livré en V2 (C4.6 planifié en V2).
 - **P5** : non supporté en MVP ; mise en cohérence par l'IA (C3.8) livrée en V2 (C3.2, C3.3, C3.4 planifiés en V2).
 - **P6** : entièrement supporté en MVP (description de catégorie C3.3 reportée en V2).
 - **P7** : non supporté en MVP (C6.2 en V2) ; les données sont collectées dès le MVP par C6.1.

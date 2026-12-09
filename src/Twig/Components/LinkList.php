@@ -20,14 +20,15 @@ use App\Search\SearchQuery;
 use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 
 /**
  * Liste de cartes (fil ou catégorie) filtrée en entonnoir : recherche de la topbar, équipes, catégories, familles et types,
- * chacun à plusieurs valeurs, triée par date ou par « j'aime ». `q`, `team`, `categorie`, `famille`, `type`, `tri` et `page`
- * restent dans l'URL ; les pastilles de filtre et de tri sont des liens.
+ * chacun à plusieurs valeurs, triée par date ou par « j'aime ». `q`, `team`, `categorie`, `famille`, `type` et `tri` restent
+ * dans l'URL ; les pastilles de filtre et de tri sont des liens. Les cartes arrivent par lots de `LinkRepository::PER_PAGE`.
  *
  * @phpstan-import-type Facets from LinkFacetOptions
  */
@@ -36,12 +37,12 @@ final class LinkList
 {
     use DefaultActionTrait;
 
-    #[LiveProp(writable: true, url: true, onUpdated: 'resetPage')]
+    #[LiveProp(writable: true, url: true, onUpdated: 'resetLots')]
     public string $q = '';
 
-    /** Absente de l'URL tant qu'on est sur la première page. */
-    #[LiveProp(url: true)]
-    public ?int $page = null;
+    /** Lots affichés : la liste est recalculée depuis le début à chaque rendu, sans doublon même si un vote réordonne. */
+    #[LiveProp]
+    public int $lots = 1;
 
     /** Catégorie de la page `/categories/{id}`, hors URL. */
     #[LiveProp]
@@ -72,7 +73,7 @@ final class LinkList
     public ?LinkSort $sort = null;
 
     /**
-     * Fournie au premier rendu par le contrôleur (qui a vérifié la page), recalculée aux rendus suivants.
+     * Fournie au premier rendu par le contrôleur, recalculée aux rendus suivants.
      *
      * @var WindowPage<Link>|null
      */
@@ -85,9 +86,15 @@ final class LinkList
         private readonly Security $security,
     ) {}
 
-    public function resetPage(): void
+    #[LiveAction]
+    public function more(): void
     {
-        $this->page = null;
+        ++$this->lots;
+    }
+
+    public function resetLots(): void
+    {
+        $this->lots = 1;
     }
 
     public function getQuery(): SearchQuery
@@ -122,10 +129,13 @@ final class LinkList
     /** @return WindowPage<Link> */
     public function getResults(): WindowPage
     {
-        return $this->links ??= $this->linkRepository->findFiltered($this->getFilter(), $this->page ?? 1);
+        return $this->links ??= $this->linkRepository->findFiltered(
+            $this->getFilter(),
+            $this->lots * LinkRepository::PER_PAGE,
+        );
     }
 
-    /** @return list<int> liens de la page que le membre connecté aime ; le template passe par `computed`, une requête par rendu */
+    /** @return list<int> liens affichés que le membre connecté aime ; le template passe par `computed`, une requête par rendu */
     public function getLikedLinkIds(): array
     {
         $member = $this->security->getUser();

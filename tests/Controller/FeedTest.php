@@ -20,57 +20,47 @@ final class FeedTest extends LinkWebTestCase
         self::assertGreaterThanOrEqual(count($crawler->filter('[data-test="link-card"]')), $total);
     }
 
-    public function testCategoryPagesHoldTwentyFourLinks(): void
+    public function testCategoryShowsFiftyLinksAndMoreToCome(): void
     {
         $client = $this->loggedClient();
-        $name = 'Pagination ' . uniqid();
-        $categoryId = $this->createCategory($name);
-        for ($index = 0; $index < 25; ++$index) {
-            $this->submit($client, [
-                'url' => 'https://example.com/' . uniqid('p' . $index . '-'),
-                'categories' => [$categoryId],
-            ]);
-        }
+        $categoryId = $this->createCategory('Lots ' . uniqid());
+        $this->createLinks(51, uniqid('lot'), $categoryId);
 
         $client->request('GET', '/categories/' . $categoryId);
-        self::assertSelectorCount(24, '[data-test="link-card"]');
-        self::assertSelectorTextContains('[data-test="link-count"]', '25 liens');
-        self::assertSelectorNotExists('[data-test="pager-previous"]');
 
-        $client->clickLink('Plus anciens');
-        self::assertSelectorCount(1, '[data-test="link-card"]');
-        self::assertSelectorExists('[data-test="pager-previous"]');
-        self::assertSelectorNotExists('[data-test="pager-next"]');
-
-        $client->request('GET', sprintf('/categories/%d?page=3', $categoryId));
-        self::assertResponseStatusCodeSame(404);
+        self::assertSelectorCount(50, '[data-test="link-card"]');
+        self::assertSelectorTextContains('[data-test="link-count"]', '51 liens');
+        self::assertSelectorExists('[data-test="feed-more"]');
+        self::assertSelectorNotExists('[data-test="feed-end"]');
+        self::assertSelectorNotExists('[data-test="pager"]');
     }
 
-    public function testSearchResultsArePaginatedKeepingTheQuery(): void
+    public function testFeedEndsWhenEverythingFitsInOneLot(): void
     {
         $client = $this->loggedClient();
         $marker = uniqid('lot');
-        for ($index = 0; $index < 25; ++$index) {
-            $this->submit($client, [
-                'url' => sprintf('https://example.com/%s-%d', $marker, $index),
-                'categories' => [$this->categoryId('Agents')],
-            ]);
-        }
+        $this->createLinks(3, $marker, $this->categoryId('Agents'));
 
         $client->request('GET', '/', ['q' => $marker]);
-        self::assertSelectorCount(24, '[data-test="link-card"]');
 
-        $client->clickLink('Plus anciens');
-        self::assertSelectorCount(1, '[data-test="link-card"]');
-        self::assertSame($marker, $client->getRequest()->query->getString('q'));
+        self::assertSelectorCount(3, '[data-test="link-card"]');
+        self::assertSelectorTextSame('[data-test="feed-end"]', 'Vous avez tout vu');
+        self::assertSelectorNotExists('[data-test="feed-more"]');
     }
 
-    public function testInvalidPageIsNotFound(): void
+    public function testAnOldPageAddressShowsTheFirstLinksWithItsFilters(): void
     {
         $client = $this->loggedClient();
+        $marker = uniqid('lot');
+        $newest = $this->createLinks(51, $marker, $this->categoryId('Agents'))[0] ?? self::fail('Lien absent.');
 
-        $client->request('GET', '/?page=0');
+        foreach (['3', '0'] as $page) {
+            $client->request('GET', '/', ['q' => $marker, 'page' => $page]);
 
-        self::assertResponseStatusCodeSame(404);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorCount(50, '[data-test="link-card"]');
+            self::assertSelectorExists(sprintf('#link-card-%d', $newest));
+            self::assertSelectorTextContains('[data-test="link-count"]', '51 liens');
+        }
     }
 }

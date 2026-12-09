@@ -21,7 +21,8 @@
     autres: 'tabler:link',
 } %}
 {% macro count(value) %}<span class="font-mono text-xs opacity-70" data-test="filter-count">{{ value }}</span>{% endmacro %}
-<div {{ attributes.defaults({class: 'transition-opacity duration-200'}) }} data-loading="delay|addClass(opacity-60)">
+{# Seule la recherche estompe la liste : pendant le chargement d'un lot, les cartes déjà lues restent nettes #}
+<div {{ attributes.defaults({class: 'transition-opacity duration-200'}) }} data-loading="model(q)|delay|addClass(opacity-60)">
     {# Le titre suit l'entonnoir : « Développement + QA › Symfony › Skills IA › Vidéos + Dépôts GitHub » ; toutes les familles ne filtrent rien #}
     {% set path_parts = [
         chosen.teams|map(t => t.label)|join(' + '),
@@ -188,18 +189,21 @@
     {% else %}
         {# Autant de colonnes que la largeur le permet : une carte reste entre 280 px et ~580 px, sous les 600 px des visuels conservés #}
         <div class="mt-8 grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-5" data-controller="masonry" data-test="link-list">
+            {# Identifiant stable : le morphing reconnaît chaque carte quand un vote réordonne ; l'apparition décalée repart à chaque lot #}
             {% for link in links.items %}
-                <div class="min-w-0 self-start" data-masonry-target="item" style="--i: {{ loop.index0 }}">
+                <div id="link-item-{{ link.id }}" class="min-w-0 self-start" data-masonry-target="item" style="--i: {{ loop.index0 % constant('App\\Repository\\LinkRepository::PER_PAGE') }}">
                     {% include 'link/_list_card.html.twig' %}
                 </div>
             {% endfor %}
         </div>
     {% endif %}
-    {% if links.items is not empty %}
-        {# Rendu live, la requête courante est celle du composant : route et paramètres passés au pager #}
-        {% include 'link/_pager.html.twig' with {
-            pager_route: selection.current.route,
-            pager_params: selection.current.parameters,
-        } %}
+    {% if links.hasNextPage %}
+        <div class="mt-10 flex h-6 justify-center" data-controller="infinite-scroll" data-test="feed-more">
+            <span class="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400" data-loading="action(more)|show">
+                <twig:ux:icon name="tabler:loader-2" class="size-4 animate-spin"/> Chargement des liens suivants
+            </span>
+        </div>
+    {% elseif links.items is not empty %}
+        <p class="mt-10 border-t border-gray-100 pt-6 text-center text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400" data-test="feed-end">Vous avez tout vu</p>
     {% endif %}
 </div>

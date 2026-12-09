@@ -6,12 +6,14 @@ namespace App\Tests\Controller;
 
 use App\Entity\Category;
 use App\Entity\Link;
+use App\Enum\Type\SourceType;
 use App\Enum\Type\Team;
 use App\Repository\CategoryRepository;
 use App\Repository\LinkRepository;
 use App\Repository\UserRepository;
 use App\Service\CategoryResolver;
 use App\Service\LinkUrlAnalyzer;
+use App\Service\Preview\LinkPreview;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -60,6 +62,43 @@ abstract class LinkWebTestCase extends WebTestCase
         self::assertNotNull($link);
 
         return $link;
+    }
+
+    /**
+     * Liens de l'admin créés en base, sans le formulaire et son plafond horaire, du plus récent au plus ancien.
+     * Le marqueur est dans l'adresse : la recherche les retrouve.
+     *
+     * @return list<int>
+     */
+    protected function createLinks(int $count, string $marker, int $categoryId): array
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $users = self::getContainer()->get(UserRepository::class);
+        self::assertInstanceOf(UserRepository::class, $users);
+        $categories = self::getContainer()->get(CategoryRepository::class);
+        self::assertInstanceOf(CategoryRepository::class, $categories);
+        $poster = $users->findOneByEmail('admin@example.com') ?? self::fail('Compte absent.');
+        $category = $categories->find($categoryId) ?? self::fail('Catégorie absente.');
+
+        $links = [];
+        for ($index = 0; $index < $count; ++$index) {
+            $url = sprintf('https://example.com/%s-%d', $marker, $index);
+            $link = new Link(
+                $url,
+                $url,
+                [$category],
+                $poster,
+                new \DateTimeImmutable(sprintf('-%d minutes', $index)),
+                SourceType::Article,
+            );
+            $link->applyPreview(new LinkPreview(title: 'Lien ' . $index), null, null, new \DateTimeImmutable());
+            $entityManager->persist($link);
+            $links[] = $link;
+        }
+        $entityManager->flush();
+
+        return array_map(static fn(Link $link): int => (int) $link->getId(), $links);
     }
 
     /** Catégorie créée comme depuis le formulaire (majuscule initiale), à appeler une fois le client créé. */

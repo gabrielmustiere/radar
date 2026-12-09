@@ -10,7 +10,6 @@ use App\Enum\Type\LinkFamily;
 use App\Enum\Type\LinkSort;
 use App\Enum\Type\Team;
 use Symfony\Component\Serializer\Attribute\SerializedName;
-use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Paramètres d'URL du fil et de la page d'une catégorie ; une valeur inconnue donne un 404 (`#[MapQueryString]`).
@@ -19,9 +18,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class FeedQuery
 {
     public string $q = '';
-
-    #[Assert\Positive]
-    public int $page = 1;
 
     /** @var list<Team> */
     public array $team = [];
