@@ -42,10 +42,15 @@
       "date": "2026-12-09",
       "type": "Livraison",
       "description": "Auto-vote, cœur annonçant l'action au survol et fil à chargement continu 50 par 50 livrés."
+    },
+    {
+      "date": "2026-12-09",
+      "type": "Release",
+      "description": "Publiée dans v1.15.0 — Fil continu & vote sur ses liens."
     }
   ],
   "delivery": {
     "date": "2026-12-09",
-    "release": null
+    "release": "v1.15.0"
   }
 }

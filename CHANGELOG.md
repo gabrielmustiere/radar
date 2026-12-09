@@ -10,6 +10,17 @@ Chaque version porte un **titre** et distingue les **évolutions fonctionnelles*
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-09 — Fil continu & vote sur ses liens
+
+### ✨ Fonctionnel
+- **Fil continu** — le fil et les pages catégorie chargent les cartes 50 par 50 en descendant, avec un indicateur de chargement et « Vous avez tout vu » en fin de liste. Les boutons « Plus récents / Plus anciens » disparaissent, et une ancienne adresse avec un numéro de page affiche simplement le début de la liste.
+- **« J'aime » sur ses propres liens** — le posteur peut aimer son propre lien. Ce « j'aime » compte comme les autres : compteur, tri « Plus appréciés » et top hebdo.
+- **Cœur plus clair au survol** — un cœur vide se remplit en rose, un cœur aimé s'estompe, pour annoncer ce que fera le clic.
+
+### 🔧 Technique
+- **Fenêtre de liste recalculée** — chaque chargement recalcule les cartes depuis le début : pas de doublon même si un vote réordonne la liste.
+- **Fixtures** — 110 liens de démonstration pour tester le défilement en développement.
+
 ## [1.14.0] - 2026-12-08 — Votes de liens & top hebdo
 
 ### ✨ Fonctionnel
@@ -389,7 +400,8 @@ Chaque version porte un **titre** et distingue les **évolutions fonctionnelles*
 - **Outillage qualité** — PHPUnit 13, PHPStan level 10, PHP-CS-Fixer, PHP Insights et Symfony AI Mate.
 - **Tests E2E en PHP** — Playwright PHP remplace Playwright JS : les tests tournent avec PHPUnit (testsuite `e2e`, `make playwright`).
 
-[Unreleased]: https://github.com/gabrielmustiere/radar/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/gabrielmustiere/radar/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/gabrielmustiere/radar/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/gabrielmustiere/radar/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/gabrielmustiere/radar/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/gabrielmustiere/radar/compare/v1.11.0...v1.12.0
